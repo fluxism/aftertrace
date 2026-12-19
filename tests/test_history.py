@@ -1,16 +1,17 @@
-from compression import zstd
-from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from pathlib import Path
+
+from compression import zstd
 from history import (
     compare,
+    evidence,
     nearest,
     pacman,
     processes,
     resolve_time,
     timeline,
-    evidence,
 )
 
 

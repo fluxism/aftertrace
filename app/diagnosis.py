@@ -1,11 +1,11 @@
 """Local llama.cpp adapter. No service, network requests or shell commands."""
 
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 from history import connect, evidence, resolve_time
 
@@ -54,6 +54,8 @@ def run_model(cli, model, question, facts):
     if result.returncode:
         raise ValueError("llama-cli failed. Check the GGUF, memory and CLI version.")
     out = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", result.stdout)
+    if " ... (truncated)\n" in out:
+        out = out.split(" ... (truncated)\n", 1)[-1]
     out = out.rsplit("Answer:", 1)[-1] if "Answer:" in out else out
     if "available commands:" in out:
         out = out.rsplit("\n> ", 1)[-1]

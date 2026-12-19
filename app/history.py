@@ -1,16 +1,17 @@
 """Read-only queries for the timeline, postmortems and update comparisons."""
 
-from compression import zstd
-from contextlib import contextmanager
-from datetime import datetime
-from functools import lru_cache
 import json
 import os
-from pathlib import Path
 import re
 import sqlite3
 import subprocess
 import time
+from contextlib import contextmanager
+from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
+
+from compression import zstd
 
 
 def directory():
@@ -211,7 +212,7 @@ def resolve_time(question, selected, now=None):
     ago = re.search(
         r"\b(\d+)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)\s+ago\b",
         question,
-        re.I,
+        re.IGNORECASE,
     )
     if ago:
         return now - int(ago[1]) * dict(s=1, m=60, h=3600)[ago[2][0].lower()]
