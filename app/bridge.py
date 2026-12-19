@@ -36,6 +36,7 @@ class Bridge(QObject):
             ]
         )
 
+    @Slot()
     def shutdown(self):
         if self.owned and self.owned.poll() is None:
             self.owned.terminate()
