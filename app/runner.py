@@ -3,18 +3,17 @@
 
 import json
 import os
-from pathlib import Path
 import re
 import sqlite3
 import subprocess
 import time
+from pathlib import Path
 
 import dbus
 import dbus.service
+import history
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
-
-import history
 
 SERVICE = "io.github.fluxism.Aftertrace"
 RUNNER = "org.kde.krunner1"
@@ -50,7 +49,6 @@ def matches(query):
 
 class Service(dbus.service.Object):
     token = ""
-    child = None
 
     @dbus.service.method(RUNNER, in_signature="s", out_signature="a(sssida{sv})")
     def Match(self, query):
@@ -104,7 +102,7 @@ class Service(dbus.service.Object):
         try:
             with history.connect() as db:
                 row = history.latest(db)
-                row["active"] = abs(time.time() - row.get("t", 0)) < 12
+                row["active"] = history.active(db, row.get("t", 0))
                 return json.dumps(row)
         except (sqlite3.Error, OSError, ValueError):
             return '{"active":false}'

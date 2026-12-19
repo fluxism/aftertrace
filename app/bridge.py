@@ -1,7 +1,9 @@
+import os
+import shutil
 import sqlite3
 import subprocess
 import threading
-import time
+from pathlib import Path
 
 import history
 from diagnosis import diagnose
@@ -15,7 +17,29 @@ class Bridge(QObject):
 
     def __init__(self):
         super().__init__()
+        self.owned = None
+        self.standalone = False
         self.config = QSettings("fluxism", "Aftertrace")
+
+    def launch(self):
+        self.standalone = True
+        if self.owned and self.owned.poll() is None:
+            return
+        binary = Path(__file__).resolve().parents[1] / "target/release/aftertraced"
+        self.owned = subprocess.Popen(
+            [
+                str(binary)
+                if binary.is_file()
+                else (shutil.which("aftertraced") or "aftertraced"),
+                "--parent",
+                str(os.getpid()),
+            ]
+        )
+
+    def shutdown(self):
+        if self.owned and self.owned.poll() is None:
+            self.owned.terminate()
+            self.owned.wait(timeout=8)
 
     @Slot(str, result=str)
     def setting(self, key):
@@ -43,7 +67,7 @@ class Bridge(QObject):
                 return dict(
                     last=last,
                     end=end,
-                    active=abs(time.time() - last) < 12,
+                    active=history.active(db, last),
                     series=history.timeline(db, end, span),
                     events=history.events(db),
                 )
@@ -64,6 +88,8 @@ class Bridge(QObject):
                 t = row["t"]
                 items = history.ghosts(db, t) if exited else history.processes(db, t)
                 if not exited:
+                    row["started"] = sum(p["state"] == "new" for p in items)
+                    row["ended"] = sum(p["state"] == "exited" for p in items)
                     items = [p for p in items if p["state"] != "exited"]
                 row["total"] = len(items)
                 if query:
@@ -107,6 +133,15 @@ class Bridge(QObject):
                     result = diagnose(text, t, model, cli)
                 elif name == "journal":
                     result = history.previous_boot()
+                elif self.standalone and name in ("start", "stop"):
+                    if name == "start":
+                        self.launch()
+                        result = "Waiting for recorder…"
+                    elif self.owned and self.owned.poll() is None:
+                        self.shutdown()
+                        result = "Recording stopped."
+                    else:
+                        result = "Another recorder owns this history."
                 elif name in ("start", "stop"):
                     done = subprocess.run(
                         ["systemctl", "--user", name, "aftertrace.service"],

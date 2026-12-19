@@ -3,12 +3,13 @@
 import os
 import sys
 from pathlib import Path
-from PySide6.QtCore import QUrl, QPoint, Qt, qInstallMessageHandler
+
+from bridge import Bridge
+from PySide6.QtCore import QPoint, Qt, QUrl, qInstallMessageHandler
 from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtTest import QTest
-from bridge import Bridge
 
 warnings = []
 
@@ -23,6 +24,8 @@ qInstallMessageHandler(capture)
 QQuickStyle.setStyle("Basic")
 app = QGuiApplication([])
 QIcon.setFallbackThemeName("breeze")
+if not QIcon.themeName():
+    QIcon.setThemeName("breeze")
 engine = QQmlApplicationEngine()
 backend = Bridge()
 engine.rootContext().setContextProperty("backend", backend)
@@ -40,7 +43,10 @@ def render(section):
         assert shot.save(str(Path(where) / (section + ".png")))
 
 
-if "--overlay" in sys.argv:
+if "--demo" in sys.argv:
+    w.seek(w.property("info")["last"] - 236)
+    render("replay")
+elif "--overlay" in sys.argv:
     render("overlay")
 else:
     for i, page in enumerate(

@@ -68,6 +68,7 @@ impl Detector {
 fn main() -> Result<()> {
     let mut limit = None;
     let mut ebpf = false;
+    let mut parent = None;
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -79,9 +80,12 @@ fn main() -> Result<()> {
                 )
             }
             "--ebpf" => ebpf = true,
+            "--parent" => {
+                parent = Some(args.next().context("Expected parent PID")?.parse::<i32>()?)
+            }
             "--help" => {
                 println!(
-                    "aftertraced [--samples N] [--ebpf]\nRecords every four seconds. AFTERTRACE_DIR overrides the state directory."
+                    "aftertraced [--samples N] [--ebpf] [--parent PID]\nRecords every four seconds. AFTERTRACE_DIR overrides the state directory."
                 );
                 return Ok(());
             }
@@ -139,7 +143,9 @@ fn main() -> Result<()> {
     let mut n = 0;
     while !QUIT.load(Ordering::Relaxed) && limit != Some(n) {
         thread::sleep(deadline.saturating_duration_since(Instant::now()));
-        if QUIT.load(Ordering::Relaxed) {
+        if QUIT.load(Ordering::Relaxed)
+            || parent.is_some_and(|pid| unsafe { libc::getppid() } != pid)
+        {
             break;
         }
         let t = now();

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Launch from a checkout without installing or enabling a service.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+cargo build --release --locked
+exec ./app/main.py --standalone "$@"

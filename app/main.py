@@ -17,6 +17,9 @@ def main():
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--events", action="store_true")
     parser.add_argument("--ask", metavar="QUESTION")
+    parser.add_argument(
+        "--standalone", action="store_true", help="Record while this window is open"
+    )
     parser.add_argument("--overlay", action="store_true")
     parser.add_argument(
         "--page",
@@ -45,7 +48,7 @@ def main():
                 if args.events:
                     data = history.events(db)
                 else:
-                    data["active"] = abs(time.time() - data.get("t", 0)) < 12
+                    data["active"] = history.active(db, data.get("t", 0))
                 print(json.dumps(data))
                 return 0
         except (ValueError, sqlite3.Error, OSError) as e:
@@ -64,6 +67,8 @@ def gui(args):
     QQuickStyle.setStyle("Basic")
     app = QGuiApplication([sys.argv[0]])
     QIcon.setFallbackThemeName("breeze")
+    if not QIcon.themeName():
+        QIcon.setThemeName("breeze")
     app.setApplicationName("Aftertrace")
     app.setOrganizationName("fluxism")
     app.setDesktopFileName("io.github.fluxism.aftertrace")
@@ -71,12 +76,16 @@ def gui(args):
     app.setWindowIcon(QIcon(str(root / "aftertrace.svg")))
     engine = QQmlApplicationEngine()
     bridge = Bridge()
+    if args.standalone:
+        bridge.launch()
+        app.aboutToQuit.connect(bridge.shutdown)
     engine.rootContext().setContextProperty("backend", bridge)
     engine.setInitialProperties(
         dict(overlay=args.overlay, section=args.page, selected=args.at)
     )
     engine.load(QUrl.fromLocalFile(str(root / "Main.qml")))
     if not engine.rootObjects():
+        bridge.shutdown()
         return 1
     return app.exec()
 

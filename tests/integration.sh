@@ -44,3 +44,16 @@ assert not api.Match("unrelated")
 assert json.loads(dbus.Interface(obj,"io.github.fluxism.Aftertrace").Status())["t"]>0
 PY
 '
+# Crash a disposable test writer, then verify that the last committed sample was pinned.
+target/release/aftertraced &
+rec=$!
+sleep 1
+kill -KILL "$rec"
+wait "$rec" 2>/dev/null || true
+target/release/aftertraced --samples 0
+python - <<'PY'
+import history
+with history.connect() as db:
+    assert any("interrupted" in r["title"] for r in history.events(db))
+    assert db.execute("pragma integrity_check").fetchone()[0]=="ok"
+PY

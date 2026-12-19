@@ -37,6 +37,7 @@ ApplicationWindow {
     property bool thinking: false
     property string message: ""
     property bool busy: false
+    property bool replaying: false
     property string gguf: ""
     property string executable: ""
     property var nav: [["timeline", "Timeline", "office-chart-line"], ["incidents", "Incidents", "dialog-warning"], ["updates", "Updates", "system-software-update"], ["diagnose", "Diagnose", "tools-report-bug"], ["settings", "Settings", "settings-configure"]]
@@ -47,6 +48,7 @@ ApplicationWindow {
         return t ? Qt.formatDateTime(new Date(t * 1000), "dd MMM  ·  HH:mm:ss") : "No recording";
     }
     function seek(t) {
+        replaying = false;
         selected = Math.max(0, Math.min(t, info.last || 0));
         if (section !== "timeline")
             section = "timeline";
@@ -61,6 +63,7 @@ ApplicationWindow {
         point = backend.inspect(selected || info.last || 0, exited, filter.text, order, descending);
     }
     function navigate(page) {
+        replaying = false;
         section = page;
         if (page === "updates")
             changes = backend.revisions();
@@ -105,6 +108,22 @@ ApplicationWindow {
         running: win.visible
         repeat: true
         onTriggered: win.refresh()
+    }
+    Timer {
+        interval: 500
+        repeat: true
+        running: win.replaying
+        onTriggered: {
+            if (win.selected + 4 >= win.info.last)
+                win.seek(0);
+            else {
+                win.selected += 4;
+                if (win.selected > win.info.end)
+                    win.refresh();
+                else
+                    win.inspect();
+            }
+        }
     }
     Timer {
         id: scrub
@@ -277,7 +296,7 @@ ApplicationWindow {
                 }
                 ActionButton {
                     visible: win.section === "timeline" || win.section === "diagnose"
-                    text: win.selected ? "Go live" : win.info.active ? "●  Live" : "Latest"
+                    text: win.selected ? (win.info.active ? "Go live" : "Latest") : win.info.active ? "●  Live" : "Latest"
                     chosen: !win.selected && win.info.active
                     onClicked: win.seek(0)
                 }
@@ -342,8 +361,18 @@ ApplicationWindow {
                     }
                     Spacer {}
                     Note {
-                        visible: win.width > 1100
+                        visible: win.width > 1160
                         text: "Drag to rewind"
+                    }
+                    ActionButton {
+                        text: win.replaying ? "Pause" : "Replay"
+                        enabled: !!win.info.last
+                        chosen: win.replaying
+                        onClicked: {
+                            if (!win.selected)
+                                win.selected = Math.max(win.info.end - win.span, win.info.series.length ? win.info.series[0].t : 0);
+                            win.replaying = !win.replaying;
+                        }
                     }
                     ActionButton {
                         text: "‹"
@@ -377,6 +406,7 @@ ApplicationWindow {
                     span: win.span
                     cursor: win.selected || win.info.last || 0
                     onSeek: t => {
+                        win.replaying = false;
                         win.selected = t;
                         if (!scrub.running)
                             scrub.start();
@@ -390,7 +420,7 @@ ApplicationWindow {
                     }
                     Note {
                         Layout.leftMargin: 14
-                        text: (win.point.frame!=null?"KWin peak   "+win.point.frame+" ms     ":"")+"I/O stalls   " + (win.point.iopsi != null ? win.point.iopsi.toFixed(1) + "%" : "—")
+                        text: (win.point.frame != null ? "KWin peak   " + win.point.frame + " ms     " : "") + "I/O stalls   " + (win.point.iopsi != null ? win.point.iopsi.toFixed(1) + "%" : "—")
                     }
                     Spacer {}
                     Note {
@@ -415,6 +445,11 @@ ApplicationWindow {
                     }
                     Note {
                         text: win.point.items ? (win.point.items.length + " / " + win.point.total) : ""
+                    }
+                    Note {
+                        visible: !win.exited && !!win.point.t && !win.overlay && win.width > 1040
+                        Layout.leftMargin: 12
+                        text: (win.point.started || 0) + " started  ·  " + (win.point.ended || 0) + " exited"
                     }
                     Spacer {}
                     Field {

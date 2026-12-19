@@ -32,6 +32,13 @@ def connect():
         db.close()
 
 
+def active(db, t):
+    return (
+        abs(time.time() - t) < 12
+        and db.execute("SELECT 1 FROM state WHERE k='active'").fetchone() is not None
+    )
+
+
 def latest(db):
     row = db.execute("SELECT * FROM metrics ORDER BY t DESC LIMIT 1").fetchone()
     return dict(row) if row else {}
@@ -257,6 +264,11 @@ def evidence(db, t):
         [
             datetime.fromtimestamp(t).strftime("%d %b %Y  ·  %H:%M:%S"),
             f"CPU {percent(row['cpu'])}   GPU {percent(row['gpu'])}   RAM {percent(row['ram'])}",
+            *(
+                [f"KWin presentation delay   {row['frame']} ms"]
+                if row.get("frame") is not None
+                else []
+            ),
             f"Top CPU   {leader('cpu', 1, '% of a core')}",
             f"Top RSS   {leader('rss', 1024, 'MiB')}",
             f"Top writer   {leader('write', 1, 'MiB/s')}",
