@@ -1,0 +1,16 @@
+[Desktop Entry]
+Name=Aftertrace
+Comment=Replay performance with trace, trace 10m, trace incidents or trace updates
+Type=Service
+Icon=io.github.fluxism.aftertrace
+X-KDE-ServiceTypes=Plasma/Runner
+X-KDE-PluginInfo-Name=aftertrace
+X-KDE-PluginInfo-Version=0.1.0
+X-KDE-PluginInfo-EnabledByDefault=true
+X-Plasma-API=DBus
+X-Plasma-DBusRunner-Service=io.github.fluxism.Aftertrace
+X-Plasma-DBusRunner-Path=/runner
+X-Plasma-Runner-Min-Letter-Count=5
+X-Plasma-Runner-Match-Regex=^(aftertrace|trace)
+X-Plasma-Runner-Syntaxes=trace,trace :q:
+X-Plasma-Runner-Syntax-Descriptions=Show Aftertrace commands,Rewind by minutes or open an Aftertrace view

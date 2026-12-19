@@ -1,0 +1,19 @@
+[Desktop Entry]
+Name=Aftertrace
+GenericName=Desktop flight recorder
+Comment=Replay system performance and investigate slowdowns
+Exec=@BINDIR@/aftertrace
+Icon=io.github.fluxism.aftertrace
+Terminal=false
+Type=Application
+Categories=System;Monitor;
+Keywords=CPU;Memory;GPU;Timeline;Performance;
+Actions=Overlay;Incidents;
+
+[Desktop Action Overlay]
+Name=Open replay overlay
+Exec=@BINDIR@/aftertrace --overlay
+
+[Desktop Action Incidents]
+Name=Review incidents
+Exec=@BINDIR@/aftertrace --page incidents

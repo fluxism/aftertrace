@@ -1,0 +1,15 @@
+[Unit]
+Description=Aftertrace desktop performance recorder
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=@BINDIR@/aftertraced
+Restart=on-failure
+RestartSec=10
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+TimeoutStopSec=10
+
+[Install]
+WantedBy=graphical-session.target

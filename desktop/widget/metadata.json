@@ -1,0 +1,11 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Id": "io.github.fluxism.aftertrace", "Name": "Aftertrace",
+    "Description": "Live resource readings and desktop replay",
+    "Category": "System Information", "Icon": "io.github.fluxism.aftertrace",
+    "Version": "0.1.0", "License": "GPL-3.0-or-later",
+    "Authors": [{"Name": "fluxism"}]
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}
