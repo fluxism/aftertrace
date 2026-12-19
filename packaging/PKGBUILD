@@ -1,0 +1,42 @@
+# Maintainer: fluxism
+pkgname=aftertrace-git
+pkgver=0.1.0.r7.gb2146b2
+pkgrel=1
+pkgdesc="Linux desktop flight recorder and incident explorer for KDE Plasma"
+arch=('x86_64')
+url="https://github.com/fluxism/aftertrace"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libbpf' 'sqlite' 'python>=3.14' 'pyside6' 'kirigami' 'python-dbus' 'python-gobject' 'kwin' 'plasma-workspace' 'systemd')
+makedepends=('git' 'cargo' 'bpf' 'clang' 'linux-api-headers' 'cmake' 'ninja' 'extra-cmake-modules' 'vulkan-headers')
+optdepends=('llama.cpp: offline model explanations with llama-cli')
+provides=('aftertrace')
+conflicts=('aftertrace')
+source=("aftertrace::git+$url.git")
+sha256sums=('SKIP')
+options=('!lto' '!debug')
+
+pkgver() {
+    cd aftertrace
+    printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+    cd aftertrace
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+}
+
+build() {
+    cd aftertrace
+    make all frames CARGO_FLAGS=--frozen
+}
+
+check() {
+    cd aftertrace
+    make test CARGO_FLAGS=--frozen
+}
+
+package() {
+    cd aftertrace
+    make PREFIX=/usr DESTDIR="$pkgdir" install install-frames CARGO_FLAGS=--frozen
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,36 @@
+pkgbase = aftertrace-git
+	pkgdesc = Linux desktop flight recorder and incident explorer for KDE Plasma
+	pkgver = 0.1.0.r7.gb2146b2
+	pkgrel = 1
+	url = https://github.com/fluxism/aftertrace
+	arch = x86_64
+	license = GPL-3.0-or-later
+	makedepends = git
+	makedepends = cargo
+	makedepends = bpf
+	makedepends = clang
+	makedepends = linux-api-headers
+	makedepends = cmake
+	makedepends = ninja
+	makedepends = extra-cmake-modules
+	makedepends = vulkan-headers
+	depends = glibc
+	depends = libbpf
+	depends = sqlite
+	depends = python>=3.14
+	depends = pyside6
+	depends = kirigami
+	depends = python-dbus
+	depends = python-gobject
+	depends = kwin
+	depends = plasma-workspace
+	depends = systemd
+	optdepends = llama.cpp: offline model explanations with llama-cli
+	provides = aftertrace
+	conflicts = aftertrace
+	options = !lto
+	options = !debug
+	source = aftertrace::git+https://github.com/fluxism/aftertrace.git
+	sha256sums = SKIP
+
+pkgname = aftertrace-git

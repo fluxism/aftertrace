@@ -14,7 +14,7 @@ sensor: target/release/aftertrace-exits
 
 build/exits.skel.h: sensors/exits.bpf.c
 	mkdir -p build
-	clang -g -O2 -target bpf -c $< -o build/exits.bpf.o
+	clang -g -fdebug-prefix-map=$(CURDIR)=. -O2 -target bpf -c $< -o build/exits.bpf.o
 	bpftool gen skeleton build/exits.bpf.o > $@.tmp
 	mv $@.tmp $@
 
