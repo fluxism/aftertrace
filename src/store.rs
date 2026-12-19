@@ -19,6 +19,8 @@ impl Store {
         CREATE TABLE IF NOT EXISTS metrics(
           t INTEGER PRIMARY KEY,cpu REAL,ram REAL,used INTEGER,gpu INTEGER,rd REAL,wr REAL,mempsi REAL,iopsi REAL,lag INTEGER);
         CREATE TABLE IF NOT EXISTS snapshots(t INTEGER PRIMARY KEY,data BLOB NOT NULL);
+        CREATE TABLE IF NOT EXISTS exits(t INTEGER,pid INTEGER,name TEXT,rss INTEGER);
+        CREATE INDEX IF NOT EXISTS exits_time ON exits(t);
         CREATE TABLE IF NOT EXISTS events(t INTEGER,kind TEXT,title TEXT,PRIMARY KEY(t,kind,title));
         CREATE TABLE IF NOT EXISTS minutes(t INTEGER PRIMARY KEY,n INTEGER,cpu REAL,ram REAL,io REAL,mempsi REAL,iopsi REAL);
         CREATE TABLE IF NOT EXISTS state(k TEXT PRIMARY KEY,v TEXT);
@@ -96,6 +98,10 @@ impl Store {
             "INSERT OR REPLACE INTO snapshots VALUES(?,?)",
             params![t, blob],
         )?;
+        for p in f.procs.iter().filter(|p| p.state == "exited") {
+            tx.prepare_cached("INSERT INTO exits VALUES(?,?,?,?)")?
+                .execute(params![t, p.pid, p.name, p.rss as i64])?;
+        }
         for (kind, title) in events {
             tx.execute(
                 "INSERT OR IGNORE INTO events VALUES(?,?,?)",
@@ -123,7 +129,7 @@ impl Store {
             )?;
             tx.execute("DELETE FROM events WHERE t<?", [t - 30 * 86400])?;
             tx.execute("DELETE FROM minutes WHERE t<?", [t - 30 * 86400])?;
-            for (table, age) in [("snapshots", 3600), ("metrics", 86400)] {
+            for (table, age) in [("exits", 3600), ("snapshots", 3600), ("metrics", 86400)] {
                 tx.execute(&format!("WITH pins AS MATERIALIZED (SELECT t FROM events WHERE kind='incident' ORDER BY t DESC LIMIT 24)
                 DELETE FROM {table} WHERE t<? AND NOT EXISTS
                 (SELECT 1 FROM pins WHERE {table}.t BETWEEN pins.t-120 AND pins.t+120)"),[t-age])?;

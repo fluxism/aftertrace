@@ -80,7 +80,7 @@ fn main() -> Result<()> {
             "--ebpf" => ebpf = true,
             "--help" => {
                 println!(
-                    "aftertraced [--samples N] [--ebpf]\nRecords every three seconds. AFTERTRACE_DIR overrides the state directory."
+                    "aftertraced [--samples N] [--ebpf]\nRecords every four seconds. AFTERTRACE_DIR overrides the state directory."
                 );
                 return Ok(());
             }
@@ -132,7 +132,7 @@ fn main() -> Result<()> {
     sampler.sample()?;
     let mut detector = Detector::default();
     let mut previous = now();
-    let mut deadline = Instant::now() + Duration::from_secs(3);
+    let mut deadline = Instant::now() + Duration::from_secs(4);
     let mut n = 0;
     while !QUIT.load(Ordering::Relaxed) && limit != Some(n) {
         thread::sleep(deadline.saturating_duration_since(Instant::now()));
@@ -143,7 +143,7 @@ fn main() -> Result<()> {
         let lag = Instant::now()
             .saturating_duration_since(deadline)
             .as_millis() as i64;
-        deadline = Instant::now() + Duration::from_secs(3);
+        deadline = Instant::now() + Duration::from_secs(4);
         let mut events = vec![];
         let gap = t - previous;
         if !(0..=10).contains(&gap) {
