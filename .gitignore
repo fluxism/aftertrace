@@ -1,0 +1,10 @@
+/target/
+/build/
+__pycache__/
+*.sqlite*
+*.gguf
+/pkg/
+/srcpkg/
+*.pkg.tar.*
+*.src.tar.*
+.venv/
