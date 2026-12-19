@@ -12,7 +12,8 @@ struct {
     __uint(max_entries, 256 * 1024);
 } exits SEC(".maps");
 
-SEC("tracepoint/sched/sched_process_exit")
+// Raw attachment needs no read access to root-only tracefs metadata.
+SEC("raw_tp/sched_process_exit")
 int on_exit_task(void *ctx) {
     __u64 id = bpf_get_current_pid_tgid();
     if ((__u32)id != id >> 32 || (__u32)bpf_get_current_uid_gid() != owner)

@@ -15,7 +15,7 @@ static int receive(void *ctx, void *data, size_t len) {
   printf("%u ", event->pid);
   for (size_t i = 0; i < sizeof(event->comm) && event->comm[i]; i++) {
     unsigned char c = event->comm[i];
-    putchar(c < 32 || c == 127 ? '?' : c);
+    putchar(c < 32 || c >= 127 ? '?' : c);
   }
   puts("");
   return 0;
