@@ -91,6 +91,7 @@ pub struct Process {
     pub state: &'static str,
 }
 pub struct Frame {
+    pub frame_ms: Option<u32>,
     pub cpu: f64,
     pub ram: f64,
     pub used: u64,
@@ -229,6 +230,7 @@ impl Sampler {
         self.warm = true;
         self.last = now;
         Ok(Frame {
+            frame_ms: None,
             cpu,
             ram,
             used,

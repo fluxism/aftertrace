@@ -1,3 +1,4 @@
+mod frames;
 mod sample;
 mod store;
 use anyhow::{Context, Result, ensure};
@@ -128,6 +129,8 @@ fn main() -> Result<()> {
         });
         helper = Some(child);
     }
+    let frames = frames::Frames::open();
+    let mut last_slow = 0;
     let mut sampler = sample::Sampler::new();
     sampler.sample()?;
     let mut detector = Detector::default();
@@ -163,6 +166,14 @@ fn main() -> Result<()> {
             events.push(("incident", format!("Recorder delayed by {lag} ms")));
         }
         let mut f = sampler.sample()?;
+        f.frame_ms = frames.as_ref().and_then(|s| s.peak());
+        if let Some(ms) = f.frame_ms
+            && ms >= 100
+            && t - last_slow >= 120
+        {
+            events.push(("incident", format!("KWin presentation delay · {ms} ms")));
+            last_slow = t;
+        }
         if let Some(note) = detector.check(&f, t) {
             events.push(("incident", note));
         }
@@ -209,6 +220,7 @@ mod tests {
     fn pressure_is_debounced() {
         let mut d = Detector::default();
         let mut f = Frame {
+            frame_ms: None,
             cpu: 99.,
             ram: 80.,
             used: 1,

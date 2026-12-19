@@ -45,7 +45,11 @@ def nearest(db, t):
         ).fetchone()
         for op, order in [("<=", "DESC"), (">=", "ASC")]
     ]
-    return dict(min(filter(None, rows), key=lambda r: abs(r["t"] - t), default={}))
+    row = dict(min(filter(None, rows), key=lambda r: abs(r["t"] - t), default={}))
+    if row:
+        frame = db.execute("SELECT ms FROM frames WHERE t=?", (row["t"],)).fetchone()
+        row["frame"] = frame[0] if frame else None
+    return row
 
 
 def processes(db, t):

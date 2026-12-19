@@ -18,6 +18,7 @@ impl Store {
         PRAGMA journal_size_limit=4194304;
         CREATE TABLE IF NOT EXISTS metrics(
           t INTEGER PRIMARY KEY,cpu REAL,ram REAL,used INTEGER,gpu INTEGER,rd REAL,wr REAL,mempsi REAL,iopsi REAL,lag INTEGER);
+        CREATE TABLE IF NOT EXISTS frames(t INTEGER PRIMARY KEY,ms INTEGER);
         CREATE TABLE IF NOT EXISTS snapshots(t INTEGER PRIMARY KEY,data BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS exits(t INTEGER,pid INTEGER,name TEXT,rss INTEGER);
         CREATE INDEX IF NOT EXISTS exits_time ON exits(t);
@@ -98,6 +99,9 @@ impl Store {
             "INSERT OR REPLACE INTO snapshots VALUES(?,?)",
             params![t, blob],
         )?;
+        if let Some(ms) = f.frame_ms {
+            tx.execute("INSERT OR REPLACE INTO frames VALUES(?,?)", params![t, ms])?;
+        }
         for p in f.procs.iter().filter(|p| p.state == "exited") {
             tx.prepare_cached("INSERT INTO exits VALUES(?,?,?,?)")?
                 .execute(params![t, p.pid, p.name, p.rss as i64])?;
@@ -129,7 +133,12 @@ impl Store {
             )?;
             tx.execute("DELETE FROM events WHERE t<?", [t - 30 * 86400])?;
             tx.execute("DELETE FROM minutes WHERE t<?", [t - 30 * 86400])?;
-            for (table, age) in [("exits", 3600), ("snapshots", 3600), ("metrics", 86400)] {
+            for (table, age) in [
+                ("exits", 3600),
+                ("snapshots", 3600),
+                ("metrics", 86400),
+                ("frames", 86400),
+            ] {
                 tx.execute(&format!("WITH pins AS MATERIALIZED (SELECT t FROM events WHERE kind='incident' ORDER BY t DESC LIMIT 24)
                 DELETE FROM {table} WHERE t<? AND NOT EXISTS
                 (SELECT 1 FROM pins WHERE {table}.t BETWEEN pins.t-120 AND pins.t+120)"),[t-age])?;
@@ -146,6 +155,7 @@ mod tests {
     fn retention_and_crash() -> Result<()> {
         let mut s = Store::open(Path::new(":memory:"))?;
         let f = Frame {
+            frame_ms: None,
             cpu: 1.,
             ram: 2.,
             used: 1,

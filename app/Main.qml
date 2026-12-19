@@ -390,7 +390,7 @@ ApplicationWindow {
                     }
                     Note {
                         Layout.leftMargin: 14
-                        text: "I/O stalls   " + (win.point.iopsi != null ? win.point.iopsi.toFixed(1) + "%" : "—")
+                        text: (win.point.frame!=null?"KWin peak   "+win.point.frame+" ms     ":"")+"I/O stalls   " + (win.point.iopsi != null ? win.point.iopsi.toFixed(1) + "%" : "—")
                     }
                     Spacer {}
                     Note {

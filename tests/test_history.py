@@ -22,6 +22,7 @@ class HistoryTests(unittest.TestCase):
         self.db.executescript("""
         CREATE TABLE metrics(t INTEGER PRIMARY KEY,cpu,ram,used,gpu,rd,wr,mempsi,iopsi,lag);
         INSERT INTO metrics VALUES(100,94,55,500,NULL,10,20,0,2,0),(104,2,50,500,NULL,8,7,1,1,0);
+        CREATE TABLE frames(t,ms);
         CREATE TABLE snapshots(t,data);
         CREATE TABLE events(t,kind,title);
         CREATE TABLE minutes(t,n,cpu,ram,io,mempsi,iopsi);

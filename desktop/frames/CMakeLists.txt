@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.24)
+project(AftertraceFrames LANGUAGES CXX)
+find_package(Qt6 REQUIRED COMPONENTS DBus Quick Widgets)
+find_package(KWin REQUIRED)
+set(CMAKE_AUTOMOC ON)
+add_library(aftertraceframes MODULE frames.cpp)
+set_target_properties(aftertraceframes PROPERTIES PREFIX "" CXX_STANDARD 23)
+target_link_libraries(aftertraceframes KWin::kwin)
