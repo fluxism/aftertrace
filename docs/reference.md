@@ -59,4 +59,4 @@ make frames
 bash tests/kwin.sh
 ```
 
-The demo regenerates the README screenshot with synthetic data. The main checks include Rust and Python tests, forced writer interruption, retention, real sampling, simulated slow frames, QML rendering and D-Bus queries. The optional KWin test uses a temporary profile, virtual Wayland display and separate session bus. It needs the KWin build dependencies in the PKGBUILD, Qt tools, sqlite3 and plasmawindowed. The tests never enable plugins on the current desktop.
+The demo regenerates all three README screenshots with synthetic data. The main checks include Rust and Python tests, forced writer interruption, retention, real sampling, simulated slow frames, QML rendering and D-Bus queries. The optional KWin test uses a temporary profile, virtual Wayland display and separate session bus. It needs the KWin build dependencies in the PKGBUILD, Qt tools, sqlite3 and plasmawindowed. The tests never enable plugins on the current desktop.

@@ -21,6 +21,11 @@ with tempfile.TemporaryDirectory() as tmp:
         "PYTHONPATH": "app",
         "QT_QPA_PLATFORM": "offscreen",
         "QT_QUICK_BACKEND": "software",
+        "QT_SCALE_FACTOR": "1",
+        "QT_FONT_DPI": "96",
+        "TZ": "UTC",
+        "LC_ALL": "C.UTF-8",
+        "AFTERTRACE_MODEL": "",
     }
     subprocess.run(
         ["target/release/aftertraced", "--samples", "0"], env=env, check=True
@@ -29,6 +34,15 @@ with tempfile.TemporaryDirectory() as tmp:
     end = 1796653800
     with sqlite3.connect(base / "history.sqlite") as db:
         db.execute("delete from events")
+        db.executemany(
+            "insert into events values(?,?,?)",
+            [
+                (end - 600, "session", "Recording started"),
+                (end - 824, "incident", "Recorder delayed by 740 ms"),
+                (end - 1536, "gap", "Clock, sleep or recording gap (416 s)"),
+                (end - 2892, "incident", "GPU at 98%"),
+            ],
+        )
         for i in range(151):
             t = end - 600 + 4 * i
             busy = math.exp(-(((i - 91) / 12) ** 2))
@@ -91,7 +105,15 @@ with tempfile.TemporaryDirectory() as tmp:
                 (t, zstd.compress(json.dumps(procs).encode())),
             )
             if i == 91:
-                db.execute("insert into events values(?,'incident','CPU at 99%')", (t,))
+                db.execute(
+                    "insert into events values(?,'incident',?)",
+                    (t, f"CPU at {cpu:.0f}% · I/O pressure at {busy * 56:.0f}%"),
+                )
+                db.execute("insert into frames values(?,148)", (t,))
+                db.execute(
+                    "insert into events values(?,'incident','KWin presentation delay · 148 ms')",
+                    (t,),
+                )
     subprocess.run(
         ["python", "tests/desktop.py", "--demo"],
         env={**env, "SHOTS": "docs"},

@@ -44,8 +44,19 @@ def render(section):
 
 
 if "--demo" in sys.argv:
+    from diagnosis import diagnose
+
     w.seek(w.property("info")["last"] - 236)
     render("replay")
+    # Supply a demo journal before navigating so we never query the host.
+    w.setProperty("journal", "No matching messages visible for the previous boot.")
+    w.navigate("incidents")
+    render("incidents")
+    w.navigate("diagnose")
+    report = diagnose("What was slowing down my desktop?", w.property("selected"))
+    assert "Evidence only" in report
+    w.setProperty("diagnosis", report)
+    render("diagnose")
 elif "--overlay" in sys.argv:
     render("overlay")
 else:

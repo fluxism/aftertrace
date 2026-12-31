@@ -1,12 +1,37 @@
-# Aftertrace
+<p align="center">
+  <img src="app/aftertrace.svg" width="76" alt="">
+</p>
 
-Aftertrace records CPU, GPU, memory, disk activity and running processes every four seconds. When your KDE desktop slows down, drag the timeline back to see what was happening.
+<h1 align="center">Aftertrace</h1>
 
-**Already installed?** Open **Aftertrace** from the KDE application menu or run `aftertrace` in Konsole. If you see **Recording**, you're ready.
+<p align="center"><strong>Rewind your KDE Plasma desktop to see what was running when it slowed down.</strong></p>
+
+<p align="center">
+  <a href="#install-on-cachyos-with-kde-plasma">Install on CachyOS</a> ·
+  <a href="#investigate-a-slowdown">Screenshots</a> ·
+  <a href="docs/setup.md">Optional features</a> ·
+  <a href="docs/reference.md">Reference</a>
+</p>
+
+By the time you open a system monitor, the spike may be over. Aftertrace samples CPU, GPU, memory, disk I/O and running processes every four seconds. Drag the timeline back to the spike to see which processes were busy, even if they’ve since closed.
+
+[![Aftertrace timeline at 14:26:04 showing a CPU spike, heavy disk activity and Blender at the top of the process list](docs/replay.png)](docs/replay.png)
+
+*In this simulated recording, CPU usage reached 94% at 14:26:04. Blender was using nearly four CPU cores and writing 24.3 MiB/s. All screenshots use synthetic data.*
+
+## Investigate a slowdown
+
+| [![Incidents showing high CPU and I/O pressure alongside a KWin frame delay](docs/incidents.png)](docs/incidents.png) | [![Diagnose report showing the busiest processes and peak resource usage around the selected time](docs/diagnose.png)](docs/diagnose.png) |
+| --- | --- |
+| **Incidents** · Select **Review** to jump to a spike. Aftertrace saves up to two minutes of detail on either side. | **Diagnose** · Select **Analyze** to see the busiest processes, nearby events and peaks within a minute of the cursor. No AI model required. |
+
+- **Follow a process.** Filter by name or PID, step through samples with **Alt + ← / →**, or open **Exited** for processes that ended in the preceding ten minutes. Press **Ctrl + L** to return to live data.
+- **Check an update.** Compare resource use in the six hours before and after a pacman transaction or kernel change. A workload change can also explain a difference.
+- **Look back after a reboot.** Review recording gaps and interruptions alongside available kernel messages from the previous boot.
 
 ## Install on CachyOS with KDE Plasma
 
-On an up-to-date CachyOS system with Python 3.14 or newer, open **Konsole** and run these steps as your normal user. This installs Aftertrace for your account and starts recording at login.
+These steps build Aftertrace from source for your user account on **KDE Plasma 6** with **Python 3.14 or newer**. Open **Konsole** and run the commands as your normal user.
 
 ### 1. Install the dependencies
 
@@ -14,50 +39,63 @@ On an up-to-date CachyOS system with Python 3.14 or newer, open **Konsole** and 
 sudo pacman -S --needed base-devel git rust sqlite python pyside6 kirigami python-dbus python-gobject clang bpf libbpf linux-api-headers
 ```
 
-If `sudo` asks for your password, type it **in Konsole** and press Enter. No characters appear as you type. If you used `sudo` recently, it may skip the prompt.
+### 2. Get the source
 
-### 2. Build and install Aftertrace
-
-If you already have `~/aftertrace`, skip the clone command. Otherwise, use a GitHub account with SSH access to this repository.
+Skip the first command if you already have a checkout in `~/aftertrace`.
 
 ```sh
-git clone git@github.com:fluxism/aftertrace.git ~/aftertrace
-```
-
-Run these two commands from your normal account. The first build can take a few minutes.
-
-```sh
+git clone https://github.com/fluxism/aftertrace.git ~/aftertrace
 cd ~/aftertrace
-make install PREFIX="$HOME/.local" SYSTEMD_DIR="$HOME/.local/share/systemd/user"
 ```
 
-### 3. Start recording and open the app
+**Just trying it out?** Run `./run` here and skip step 3. It builds the app and records while the window is open. The history stays on disk after you close it.
+
+### 3. Install and start recording at login
 
 ```sh
+make install PREFIX="$HOME/.local" SYSTEMD_DIR="$HOME/.local/share/systemd/user"
 systemctl --user daemon-reload
 systemctl --user enable --now aftertrace.service
 ~/.local/bin/aftertrace
 ```
 
-Wait a few seconds. You should see **Recording** and the first readings on the timeline. Closing the window leaves the recorder running.
+Look for **Recording** in the sidebar. The first sample takes a few seconds. You can now close the window and reopen **Aftertrace** from the application menu whenever you need it.
 
-## Find a slowdown
+<details>
+<summary>Check the recorder or turn off automatic recording</summary>
 
-Drag across the chart or open **Incidents** and select **Review**. Sort the process list by CPU or memory. **Exited** shows programs that have already closed. Press **Ctrl+L** to return to live data.
+If the timeline stays empty, check the service in Konsole.
 
-![Aftertrace showing a simulated slowdown](docs/replay.png)
+```sh
+systemctl --user status aftertrace.service --no-pager
+```
 
-## Optional setup
+To stop recording now and disable it at login, run the following command. This leaves existing history on disk.
 
-- **Overlay** — Enable **Aftertrace replay** in **System Settings → Window Management → KWin Scripts**. Press **Meta+Shift+F** to open it.
-- **Panel widget** — Right-click your panel, choose **Add Widgets**, and search for **Aftertrace**.
-- **KRunner** — Press **Alt+Space** and type `trace 10m` to rewind ten minutes.
-- **Local AI, eBPF and frame timing** — See the [optional setup guide](docs/setup.md). The timeline works without these extras.
+```sh
+systemctl --user disable --now aftertrace.service
+```
 
-## If the timeline stays empty
+</details>
 
-Run `systemctl --user status aftertrace.service --no-pager`. If the recorder is inactive, run `systemctl --user restart aftertrace.service`. If the unit is missing, repeat steps 2 and 3.
+## Plasma shortcuts and optional features
 
-To stop recording and turn off automatic startup, run `systemctl --user disable --now aftertrace.service`.
+| To do this | In Plasma |
+| --- | --- |
+| Jump back ten minutes | Open KRunner with **Alt + Space** and enter `trace 10m`. |
+| Open the replay overlay | Enable **Aftertrace replay** in **System Settings → Window Management → KWin Scripts**, then press **Meta + Shift + F**. |
+| Monitor the desktop from the panel | Right-click the panel, choose **Add Widgets** and search for **Aftertrace**. |
 
-[Data storage, privacy and technical details](docs/reference.md)
+The [optional setup guide](docs/setup.md) covers eBPF for processes that start and finish between samples, KWin frame timing, and offline explanations with llama.cpp. GPU readings depend on driver support.
+
+## What gets recorded?
+
+Aftertrace stores process names, IDs, resource counters and event times in an **unencrypted local database** under `~/.local/state/aftertrace` by default. It does not capture command arguments, window titles, keystrokes or screen contents.
+
+The recorder keeps one hour of process detail, one day of metrics and 30 days of minute summaries. It preserves the last 24 incident windows for up to seven days. Review process names before sharing reports or screenshots.
+
+See the [technical reference](docs/reference.md) for recording limits, data storage, Arch packaging, CLI examples and tests.
+
+## License
+
+[GNU GPL v3.0 or later](LICENSE)
