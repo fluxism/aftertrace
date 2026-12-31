@@ -11,7 +11,10 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
-from compression import zstd
+try:
+    from compression import zstd
+except ImportError:  # Python < 3.14 (including Debian 13)
+    import zstandard as zstd
 
 
 def directory():

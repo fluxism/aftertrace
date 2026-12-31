@@ -9,7 +9,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from compression import zstd
+try:
+    from compression import zstd
+except ImportError:
+    import zstandard as zstd
 
 with tempfile.TemporaryDirectory() as tmp:
     base = Path(tmp)

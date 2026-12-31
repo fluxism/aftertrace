@@ -3,7 +3,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from compression import zstd
 from history import (
     compare,
     evidence,
@@ -12,6 +11,7 @@ from history import (
     processes,
     resolve_time,
     timeline,
+    zstd,
 )
 
 
