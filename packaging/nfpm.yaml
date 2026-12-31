@@ -1,0 +1,67 @@
+name: aftertrace
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+release: "1"
+maintainer: fluxism <fluxism@users.noreply.github.com>
+homepage: https://github.com/fluxism/aftertrace
+description: Linux desktop performance recorder and replay viewer for KDE Plasma 6
+license: GPL-3.0-or-later
+section: utils
+contents:
+  - src: root/usr
+    dst: /usr
+    type: tree
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.41)
+      - libgcc-s1
+      - libbpf1
+      - libsqlite3-0
+      - python3 (>= 3.13)
+      - python3-zstandard
+      - python3-dbus
+      - python3-gi
+      - python3-pyside6.qtqml
+      - python3-pyside6.qtquick
+      - python3-pyside6.qtquickcontrols2
+      - qml6-module-qtquick
+      - qml6-module-qtquick-controls
+      - qml6-module-qtquick-dialogs
+      - qml6-module-qtquick-layouts
+      - qml6-module-qtquick-templates
+      - qml6-module-qtquick-window
+      - qml6-module-qtqml-workerscript
+      - qml6-module-org-kde-kirigami
+      - qt6-svg-plugins
+      - systemd
+  rpm:
+    depends:
+      - glibc >= 2.41
+      - libgcc
+      - libbpf
+      - sqlite-libs
+      - python3 >= 3.14
+      - python3-dbus
+      - python3-gobject-base
+      - python3-pyside6
+      - qt6-qtdeclarative
+      - qt6-qtsvg
+      - kf6-kirigami
+      - systemd
+  archlinux:
+    conflicts:
+      - aftertrace-git
+    depends:
+      - glibc>=2.41
+      - gcc-libs
+      - libbpf
+      - sqlite
+      - python>=3.14
+      - python-dbus
+      - python-gobject
+      - pyside6
+      - kirigami
+      - qt6-svg
+      - systemd
