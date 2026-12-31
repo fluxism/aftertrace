@@ -1,6 +1,6 @@
 # Optional features on CachyOS
 
-Start with the [basic installation](../README.md#install-on-cachyos-with-kde-plasma). Each feature below works independently.
+Start with the [basic installation](../README.md#install-a-release). Each feature below works independently. The eBPF and KWin build instructions assume a source checkout in `~/aftertrace` and the [build dependencies](../README.md#build-from-source-on-cachyos).
 
 ## Get local AI explanations
 

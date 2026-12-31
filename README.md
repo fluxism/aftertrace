@@ -7,7 +7,8 @@
 <p align="center"><strong>Rewind your KDE Plasma desktop to see what was running when it slowed down.</strong></p>
 
 <p align="center">
-  <a href="#install-on-cachyos-with-kde-plasma">Install on CachyOS</a> ·
+  <a href="https://github.com/fluxism/aftertrace/releases/latest">Download</a> ·
+  <a href="#install-a-release">Install</a> ·
   <a href="#investigate-a-slowdown">Screenshots</a> ·
   <a href="docs/setup.md">Optional features</a> ·
   <a href="docs/reference.md">Reference</a>
@@ -29,7 +30,29 @@ By the time you open a system monitor, the spike may be over. Aftertrace samples
 - **Check an update.** Compare resource use in the six hours before and after a pacman transaction or kernel change. A workload change can also explain a difference.
 - **Look back after a reboot.** Review recording gaps and interruptions alongside available kernel messages from the previous boot.
 
-## Install on CachyOS with KDE Plasma
+## Install a release
+
+Download the matching package from the [latest release](https://github.com/fluxism/aftertrace/releases/latest). Run `uname -m` to check your CPU. Choose **amd64** for `x86_64` or **arm64** for `aarch64`. The desktop integrations target KDE Plasma 6.
+
+From the folder containing your download, run the command for your distribution. Download only one version and architecture into that folder.
+
+| Distribution | Install |
+| --- | --- |
+| CachyOS, Arch Linux or Arch Linux ARM | `sudo pacman -U ./aftertrace-*.pkg.tar.zst` |
+| Debian 13 | `sudo apt install ./aftertrace_*.deb` |
+| Fedora 44 | `sudo dnf install ./aftertrace-*.rpm` |
+
+Start the recorder as your normal user and open the viewer.
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now aftertrace.service
+aftertrace
+```
+
+The [binary tarball and checksum guide](docs/reference.md#release-packages) covers manual installs. If you previously installed from source under `~/.local`, your local launcher and service may still take precedence over the system package.
+
+## Build from source on CachyOS
 
 These steps build Aftertrace from source for your user account on **KDE Plasma 6** with **Python 3.14 or newer**. Open **Konsole** and run the commands as your normal user.
 

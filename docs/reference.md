@@ -1,6 +1,6 @@
 # Aftertrace reference
 
-[Back to the CachyOS installation guide](../README.md#install-on-cachyos-with-kde-plasma)
+[Back to installation](../README.md#install-a-release)
 
 ## Investigate a slowdown
 
@@ -23,6 +23,28 @@ In Settings choose a trusted GGUF instruction model and a recent llama.cpp `llam
 - Rolling retention covers one hour of process data, one day of metrics, and 30 days of minute summaries and kernel markers. The most recent 24 incidents preserve up to two minutes of detail on each side for seven days, where recorded. Pruning occurs during recording. SQLite can reuse freed pages without shrinking its file.
 - Data lives under `$XDG_STATE_HOME/aftertrace` or `~/.local/state/aftertrace`. Override with `AFTERTRACE_DIR` for an isolated session. The database contains process names, IDs, resource counters and event times. It is local and unencrypted. No command arguments, window titles, keystrokes or screen contents are captured. Close the viewer and stop recording before moving or deleting this directory.
 - The eBPF helper is opt-in with `aftertraced --ebpf`. It reads only process-leader exits for the invoking UID. It uses a raw sched_process_exit tracepoint and needs permission to load and attach a BPF tracing program. Only the root-owned helper needs CAP_BPF and CAP_PERFMON. Reapply its restricted permissions after package upgrades. Installation grants no privileges. If the kernel denies loading, an event records the fallback to polling. Keep the recorder unprivileged.
+
+## Release packages
+
+Each [GitHub release](https://github.com/fluxism/aftertrace/releases) includes Debian, RPM, Arch and binary tar packages for AMD64 and ARM64. Download the matching file and `SHA256SUMS` to an empty directory, then run `sha256sum --check --ignore-missing SHA256SUMS`. Check that your download is listed as `OK`.
+
+The binary `aftertrace-*-linux-*.tar.gz` contains a `usr/` tree built for the system prefix `/usr`. It includes the recorder, viewer, eBPF helper, user service and Plasma integrations. It uses the host's libraries. The two GitHub-generated source archives contain source code only.
+
+For a manual installation, first install the [runtime dependencies](../packaging/nfpm.yaml) for your system. Use a recent glibc-based distribution with KDE Plasma 6, Python 3.14 (or Python 3.13 with `zstandard`), PySide6, Kirigami, Python D-Bus and GObject bindings, SQLite, libbpf and systemd. Review the archive before copying files. Manual installs bypass your package manager and can overwrite an existing installation.
+
+```sh
+tar -tzf aftertrace-*-linux-*.tar.gz
+sudo tar --no-same-owner -xzf aftertrace-*-linux-*.tar.gz -C /
+systemctl --user daemon-reload
+systemctl --user enable --now aftertrace.service
+aftertrace
+```
+
+The eBPF helper receives no extra privileges during installation. Build the [optional KWin frame sensor](setup.md#measure-kwin-frame-delays) against your installed KWin version.
+
+### Publishing a release
+
+Publish a GitHub release with a version tag such as `v1.2.3`. The [release workflow](../.github/workflows/release.yml) builds from the tagged commit, tests both architectures and attaches all eight packages plus checksums. Saving a draft or pushing a tag alone does not trigger publication. A manual workflow run tests the version in `Cargo.toml` and saves build artifacts without changing any release.
 
 ## Arch package builds
 
