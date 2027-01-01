@@ -6,10 +6,12 @@ from pathlib import Path
 
 from bridge import Bridge
 from PySide6.QtCore import QPoint, Qt, QUrl, qInstallMessageHandler
-from PySide6.QtGui import QGuiApplication, QIcon
+from PySide6.QtGui import QIcon
+from PySide6.QtQuick import QQuickItem
+from PySide6.QtWidgets import QApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
-from PySide6.QtTest import QTest
+from PySide6.QtTest import QSignalSpy, QTest
 
 warnings = []
 
@@ -22,7 +24,7 @@ def capture(level, context, msg):
 
 qInstallMessageHandler(capture)
 QQuickStyle.setStyle("Basic")
-app = QGuiApplication([])
+app = QApplication([])
 QIcon.setFallbackThemeName("breeze")
 if not QIcon.themeName():
     QIcon.setThemeName("breeze")
@@ -72,4 +74,51 @@ else:
         w.setProperty("exited", True)
         w.inspect()
         render("exits")
+    from main import create_tray
+
+    tray, menu = create_tray(w)
+    actions = {a.text(): a for a in menu.actions()}
+    w.showMinimized()
+    actions["Settings"].trigger()
+    QTest.qWait(100)
+    assert w.property("section") == "settings"
+    assert w.windowState() != Qt.WindowState.WindowMinimized
+    from unittest.mock import Mock
+
+    from PySide6.QtCore import QSettings, QTemporaryDir
+
+    config = QTemporaryDir()
+    backend.config = QSettings(config.filePath("test.ini"), QSettings.IniFormat)
+    backend.tray = Mock()
+    toggle = w.findChild(QQuickItem, "closeToTrayCheck")
+    toggle.setProperty("checked", False)
+    center = toggle.mapToScene(toggle.boundingRect().center()).toPoint()
+    QTest.mouseClick(w, Qt.LeftButton, Qt.NoModifier, center)
+    saved = QSettings(config.filePath("test.ini"), QSettings.IniFormat)
+    assert saved.value("closeToTray", type=bool)
+    assert not w.close() and not w.isVisible()
+    actions["Open Aftertrace"].trigger()
+    assert w.isVisible()
+    QTest.mouseClick(w, Qt.LeftButton, Qt.NoModifier, center)
+    assert not saved.value("closeToTray", type=bool)
+    assert w.close()
+    w.show()
+    QTest.qWait(100)
+    QTest.mouseClick(w, Qt.LeftButton, Qt.NoModifier, center)
+    assert backend.closeToTray()
+    backend.tray.isSystemTrayAvailable.return_value = False
+    assert w.close()
+    w.show()
+    QTest.qWait(100)
+    backend.tray.isSystemTrayAvailable.return_value = True
+    quit_requests = QSignalSpy(engine.quit)
+    assert w.findChild(QQuickItem, "settingsExitButton") is None
+    button = w.findChild(QQuickItem, "exitButton")
+    assert button and button.isVisible()
+    center = button.mapToScene(button.boundingRect().center()).toPoint()
+    QTest.mouseClick(w, Qt.LeftButton, Qt.NoModifier, center)
+    assert quit_requests.count() == 1 and w.property("exiting")
+    w.setProperty("exiting", False)
+    actions["Exit"].trigger()
+    assert quit_requests.count() == 2 and w.property("exiting")
 assert not warnings, warnings[:4]

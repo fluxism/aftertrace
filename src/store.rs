@@ -6,12 +6,10 @@ use std::{path::Path, time::Duration};
 pub struct Store(pub Connection);
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
-        let conn = Connection::open(path)?;
+        let mut conn = Connection::open(path)?;
         conn.busy_timeout(Duration::from_secs(5))?;
-        ensure!(
-            conn.query_row("pragma user_version", [], |r| r.get::<_, u32>(0))? <= 1,
-            "Database requires newer Aftertrace"
-        );
+        let version = conn.query_row("pragma user_version", [], |r| r.get::<_, u32>(0))?;
+        ensure!(version <= 2, "Database requires newer Aftertrace");
         conn.execute_batch("PRAGMA journal_mode=WAL;
         PRAGMA synchronous=FULL;
         PRAGMA wal_autocheckpoint=512;
@@ -24,8 +22,18 @@ impl Store {
         CREATE INDEX IF NOT EXISTS exits_time ON exits(t);
         CREATE TABLE IF NOT EXISTS events(t INTEGER,kind TEXT,title TEXT,PRIMARY KEY(t,kind,title));
         CREATE TABLE IF NOT EXISTS minutes(t INTEGER PRIMARY KEY,n INTEGER,cpu REAL,ram REAL,io REAL,mempsi REAL,iopsi REAL);
-        CREATE TABLE IF NOT EXISTS state(k TEXT PRIMARY KEY,v TEXT);
-        PRAGMA user_version=1;")?;
+        CREATE TABLE IF NOT EXISTS state(k TEXT PRIMARY KEY,v TEXT);")?;
+        if version < 2 {
+            let tx = conn.transaction()?;
+            tx.execute_batch(
+                "ALTER TABLE metrics ADD COLUMN vram REAL;
+                ALTER TABLE metrics ADD COLUMN vram_used INTEGER;
+                ALTER TABLE metrics ADD COLUMN vram_total INTEGER;
+                ALTER TABLE minutes ADD COLUMN vram_peak REAL;
+                PRAGMA user_version=2;",
+            )?;
+            tx.commit()?;
+        }
         Ok(Self(conn))
     }
     pub fn start(&mut self, t: i64, boot: &str, kernel: &str) -> Result<()> {
@@ -78,10 +86,11 @@ impl Store {
         events: &[(&str, String)],
         prune: bool,
     ) -> Result<()> {
+        let vram = f.vram.as_ref().map(|v| v.percent());
         let blob = zstd::bulk::compress(&serde_json::to_vec(&f.procs)?, 1)?;
         let tx = self.0.transaction()?;
         tx.execute(
-            "INSERT OR REPLACE INTO metrics VALUES(?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR REPLACE INTO metrics VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
             params![
                 t,
                 f.cpu,
@@ -92,7 +101,10 @@ impl Store {
                 f.write,
                 f.mempsi,
                 f.iopsi,
-                lag
+                lag,
+                vram,
+                f.vram.as_ref().map(|v| v.used),
+                f.vram.as_ref().map(|v| v.total)
             ],
         )?;
         tx.execute(
@@ -113,16 +125,19 @@ impl Store {
             )?;
         }
         tx.execute(
-            "INSERT INTO minutes VALUES(?,1,?,?,?,?,?) ON CONFLICT(t) DO UPDATE SET
+            "INSERT INTO minutes VALUES(?,1,?,?,?,?,?,?) ON CONFLICT(t) DO UPDATE SET
           n=n+1,cpu=cpu+excluded.cpu,ram=ram+excluded.ram,io=io+excluded.io,
-          mempsi=mempsi+excluded.mempsi,iopsi=iopsi+excluded.iopsi",
+          mempsi=mempsi+excluded.mempsi,iopsi=iopsi+excluded.iopsi,
+          vram_peak=CASE WHEN vram_peak IS NULL OR excluded.vram_peak > vram_peak
+                         THEN excluded.vram_peak ELSE vram_peak END",
             params![
                 t / 60 * 60,
                 f.cpu,
                 f.ram,
                 f.read + f.write,
                 f.mempsi,
-                f.iopsi
+                f.iopsi,
+                vram
             ],
         )?;
         if prune {
@@ -160,6 +175,7 @@ mod tests {
             ram: 2.,
             used: 1,
             gpu: None,
+            vram: Some(crate::sample::Vram { used: 3, total: 8 }),
             read: 1.,
             write: 1.,
             mempsi: None,
@@ -180,6 +196,23 @@ mod tests {
                 false,
             )?;
         }
+        assert_eq!(
+            s.0.query_row(
+                "SELECT vram,vram_used,vram_total FROM metrics WHERE t=500",
+                [],
+                |r| Ok((
+                    r.get::<_, f64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, i64>(2)?
+                ))
+            )?,
+            (37.5, 3, 8)
+        );
+        assert_eq!(
+            s.0.query_row("SELECT vram_peak FROM minutes WHERE t=480", [], |r| r
+                .get::<_, f64>(0))?,
+            37.5
+        );
         s.start(1000, "next", "test2")?;
         s.save(100000, &f, 0, &[], true)?;
         assert_eq!(

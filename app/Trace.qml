@@ -12,7 +12,7 @@ Rectangle {
     property int start: end - span
     property int preview: 0
     property real peak: Math.max(1, ...(overview.series || []).map(p => p.io))
-    property var lanes: [["CPU", "cpu", "#64e3c0"], ["GPU", "gpu", "#79b4ff"], ["Memory", "ram", "#bf9aff"], ["Disk I/O", "io", "#ffb978"]]
+    property var lanes: [["CPU", "cpu", "#64e3c0"], ["GPU", "gpu", "#79b4ff"], ["GPU VRAM", "vram", "#f28fad"], ["Memory", "ram", "#bf9aff"], ["Disk I/O", "io", "#ffb978"]]
     signal seek(int t)
     function xFor(t) {
         return (t - start) * plot.width / span;
@@ -30,11 +30,11 @@ Rectangle {
             model: graph.lanes
             delegate: Item {
                 required property var modelData
-                height: plot.height / 4
+                height: plot.height / graph.lanes.length
                 width: 121
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 3
+                    spacing: plot.height / graph.lanes.length < 44 ? 0 : 3
                     Text {
                         text: modelData[0]
                         color: "#a2afc0"
@@ -43,7 +43,7 @@ Rectangle {
                     Text {
                         property var val: modelData[1] === "io" ? graph.sample.t ? graph.sample.rd + graph.sample.wr : null : graph.sample[modelData[1]]
                         text: val == null ? "—" : val.toFixed(1) + (modelData[1] === "io" ? " MiB/s" : "%")
-                        font.pixelSize: 16
+                        font.pixelSize: plot.height / graph.lanes.length < 44 ? 14 : 16
                         font.weight: Font.DemiBold
                         color: modelData[2]
                     }
@@ -67,7 +67,7 @@ Rectangle {
         onPaint: {
             let ctx = getContext("2d");
             ctx.reset();
-            let h = height / 4;
+            let h = height / graph.lanes.length;
             ctx.lineWidth = 1;
             ctx.strokeStyle = "#2a3645";
             ctx.beginPath();
@@ -76,12 +76,12 @@ Rectangle {
                 ctx.moveTo(x, 0);
                 ctx.lineTo(x, height);
             }
-            for (let j = 1; j <= 4; j++) {
+            for (let j = 1; j <= graph.lanes.length; j++) {
                 ctx.moveTo(0, j * h - 0.5);
                 ctx.lineTo(width, j * h - 0.5);
             }
             ctx.stroke();
-            for (let l = 0; l < 4; l++) {
+            for (let l = 0; l < graph.lanes.length; l++) {
                 let lane = graph.lanes[l], key = lane[1], bottom = (l + 1) * h - 5;
                 let scale = key === "io" ? graph.peak : 100;
                 let previous = 0, first = 0, last = 0;

@@ -1,6 +1,6 @@
 # Maintainer: fluxism
 pkgname=aftertrace-git
-pkgver=0.1.0.r7.gb2146b2
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Linux desktop flight recorder and incident explorer for KDE Plasma"
 arch=('x86_64')
@@ -17,7 +17,7 @@ options=('!lto' '!debug')
 
 pkgver() {
     cd aftertrace
-    printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    printf '0.2.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 prepare() {

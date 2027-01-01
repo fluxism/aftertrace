@@ -17,6 +17,7 @@ class Bridge(QObject):
 
     def __init__(self):
         super().__init__()
+        self.tray = None
         self.owned = None
         self.standalone = False
         self.config = QSettings("fluxism", "Aftertrace")
@@ -41,6 +42,19 @@ class Bridge(QObject):
         if self.owned and self.owned.poll() is None:
             self.owned.terminate()
             self.owned.wait(timeout=8)
+
+    @Slot(result=bool)
+    def trayAvailable(self):
+        return bool(self.tray and self.tray.isVisible() and self.tray.isSystemTrayAvailable())
+
+    @Slot(result=bool)
+    def closeToTray(self):
+        return self.config.value("closeToTray", False, type=bool)
+
+    @Slot(bool)
+    def setCloseToTray(self, enabled):
+        self.config.setValue("closeToTray", enabled)
+        self.config.sync()
 
     @Slot(str, result=str)
     def setting(self, key):

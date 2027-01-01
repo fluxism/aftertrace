@@ -57,3 +57,27 @@ with history.connect() as db:
     assert any("interrupted" in r["title"] for r in history.events(db))
     assert db.execute("pragma integrity_check").fetchone()[0]=="ok"
 PY
+
+# Preserve older recordings without fabricating VRAM values.
+export AFTERTRACE_DIR="$temp/legacy"
+mkdir "$AFTERTRACE_DIR"
+python - <<'PY'
+import history, sqlite3
+with sqlite3.connect(history.directory() / "history.sqlite") as db:
+    db.executescript("""
+    PRAGMA user_version=1;
+    CREATE TABLE metrics(t INTEGER PRIMARY KEY,cpu,ram,used,gpu,rd,wr,mempsi,iopsi,lag);
+    INSERT INTO metrics VALUES(100,94,55,500,12,10,20,0,2,0);
+    CREATE TABLE minutes(t INTEGER PRIMARY KEY,n,cpu,ram,io,mempsi,iopsi);
+    INSERT INTO minutes VALUES(60,1,94,55,30,0,2);
+    """)
+with history.connect() as db:
+    assert history.timeline(db,100,60)[0]["vram"] is None
+PY
+target/release/aftertraced --samples 0
+python - <<'PY'
+import history
+with history.connect() as db:
+    assert tuple(db.execute("SELECT gpu,vram,vram_used,vram_total FROM metrics").fetchone()) == (12,None,None,None)
+    assert tuple(db.execute("SELECT cpu,vram_peak FROM minutes").fetchone()) == (94,None)
+PY

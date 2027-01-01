@@ -51,6 +51,11 @@ Button {
                                 c.lineTo(points[i], points[i + 1]);
                         }
                         switch (button.symbol) {
+                        case "application-exit":
+                            line([8, 2, 2, 2, 2, 15, 8, 15]);
+                            line([7, 8.5, 16, 8.5]);
+                            line([12, 4.5, 16, 8.5, 12, 12.5]);
+                            break;
                         case "office-chart-line":
                             line([1, 10, 4, 10, 7, 3, 10, 14, 13, 7, 16, 7]);
                             break;

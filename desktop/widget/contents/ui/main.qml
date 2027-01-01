@@ -49,14 +49,14 @@ PlasmoidItem {
     }
     fullRepresentation: ColumnLayout {
         Layout.minimumWidth: K.Units.gridUnit * 15
-        Layout.minimumHeight: K.Units.gridUnit * 12
+        Layout.minimumHeight: K.Units.gridUnit * 14
         spacing: K.Units.smallSpacing
         K.Heading {
             level: 3
             text: root.dataPoint.active ? "Aftertrace  ·  Live" : "Aftertrace  ·  Offline"
         }
         Repeater {
-            model: [["CPU", "cpu"], ["GPU", "gpu"], ["Memory", "ram"], ["I/O stalls", "iopsi"]]
+            model: [["CPU", "cpu"], ["GPU", "gpu"], ["VRAM", "vram"], ["Memory", "ram"], ["I/O stalls", "iopsi"]]
             delegate: RowLayout {
                 required property var modelData
                 PC.Label {

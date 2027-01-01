@@ -14,7 +14,7 @@
   <a href="docs/reference.md">Reference</a>
 </p>
 
-By the time you open a system monitor, the spike may be over. Aftertrace samples CPU, GPU, memory, disk I/O and running processes every four seconds. Drag the timeline back to the spike to see which processes were busy, even if they’ve since closed.
+By the time you open a system monitor, the spike may be over. Aftertrace samples CPU, GPU, VRAM, system memory, disk I/O and running processes every four seconds. Drag the timeline back to the spike to see which processes were busy, even if they’ve since closed.
 
 [![Aftertrace timeline at 14:26:04 showing a CPU spike, heavy disk activity and Blender at the top of the process list](docs/replay.png)](docs/replay.png)
 
@@ -83,6 +83,8 @@ systemctl --user enable --now aftertrace.service
 ```
 
 Look for **Recording** in the sidebar. The first sample takes a few seconds. You can now close the window and reopen **Aftertrace** from the application menu whenever you need it.
+
+Enable **Settings → Close to system tray** to hide the window when you close it. Click the tray icon to bring it back. Use **Exit** in the sidebar to quit the viewer. You can also right-click the Aftertrace tray icon for **Settings** or **Exit**. The background service keeps recording until you choose **Stop recorder** in Settings. When launched with `./run`, the viewer stops its own recorder on exit.
 
 <details>
 <summary>Check the recorder or turn off automatic recording</summary>

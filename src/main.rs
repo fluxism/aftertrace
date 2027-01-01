@@ -231,6 +231,7 @@ mod tests {
             ram: 80.,
             used: 1,
             gpu: None,
+            vram: None,
             read: 0.,
             write: 0.,
             mempsi: None,

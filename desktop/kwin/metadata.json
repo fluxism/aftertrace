@@ -4,7 +4,7 @@
     "Id": "aftertrace", "Name": "Aftertrace replay",
     "Description": "Open the Aftertrace timeline with Meta+Shift+F",
     "Icon": "io.github.fluxism.aftertrace",
-    "Version": "0.1.0", "License": "GPL-3.0-or-later",
+    "Version": "0.2.0", "License": "GPL-3.0-or-later",
     "Authors": [{"Name": "fluxism"}]
   },
   "X-Plasma-API": "javascript"

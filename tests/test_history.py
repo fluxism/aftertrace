@@ -41,6 +41,21 @@ class HistoryTests(unittest.TestCase):
         )
         self.assertEqual(processes(self.db, 100), [dict(pid=42)])
 
+    def test_vram_history(self):
+        self.assertIsNone(timeline(self.db, 200, 9000)[0]["vram"])
+        self.assertIn("VRAM   unavailable", evidence(self.db, 100))
+        self.db.executescript("""
+        ALTER TABLE metrics ADD COLUMN vram REAL;
+        ALTER TABLE metrics ADD COLUMN vram_used INTEGER;
+        ALTER TABLE metrics ADD COLUMN vram_total INTEGER;
+        PRAGMA user_version=2;
+        UPDATE metrics SET vram=75,vram_used=3145728,vram_total=4194304 WHERE t=100;
+        UPDATE metrics SET vram=0,vram_used=0,vram_total=4194304 WHERE t=104;
+        """)
+        self.assertEqual(timeline(self.db, 200, 9000)[0]["vram"], 75)
+        self.assertEqual(nearest(self.db, 104)["vram"], 0)
+        self.assertIn("75.0% (3 / 4 MiB)", evidence(self.db, 100))
+
     def test_relative(self):
         self.assertEqual(resolve_time("why 20 minutes ago?", 1, 5000), 3800)
         self.assertEqual(resolve_time("why now?", 2, 5000), 2)

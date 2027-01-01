@@ -27,7 +27,10 @@ fn memory(s: &str) -> Option<(f64, u64)> {
     };
     let total = get("MemTotal:")?;
     let used = total.checked_sub(get("MemAvailable:")?)?;
-    (total > 0).then(|| (100. * used as f64 / total as f64, used / 1024))
+    if total == 0 {
+        return None;
+    }
+    Some((100. * used as f64 / total as f64, used / 1024))
 }
 fn pressure(key: &str) -> Option<f64> {
     read(format!("/proc/pressure/{key}"))
@@ -90,12 +93,29 @@ pub struct Process {
     pub write: Option<f64>,
     pub state: &'static str,
 }
+pub struct Vram {
+    pub used: i64,
+    pub total: i64,
+}
+impl Vram {
+    fn parse(used: &str, total: &str) -> Option<Self> {
+        let used = used.trim().parse().ok()?;
+        let total = total.trim().parse().ok()?;
+        (total > 0 && used >= 0 && used <= total).then_some(Self { used, total })
+    }
+
+    pub fn percent(&self) -> f64 {
+        100. * self.used as f64 / self.total as f64
+    }
+}
+
 pub struct Frame {
     pub frame_ms: Option<u32>,
     pub cpu: f64,
     pub ram: f64,
     pub used: u64,
     pub gpu: Option<u32>,
+    pub vram: Option<Vram>,
     pub read: f64,
     pub write: f64,
     pub mempsi: Option<f64>,
@@ -124,8 +144,7 @@ impl Sampler {
                     .strip_prefix("card")
                     .is_some_and(|n| n.parse::<u32>().is_ok())
             })
-            .map(|e| e.path().join("device/gpu_busy_percent"))
-            .filter(|p| p.exists())
+            .map(|e| e.path().join("device"))
             .collect();
         Self {
             hz: unsafe { libc::sysconf(libc::_SC_CLK_TCK) } as f64,
@@ -150,9 +169,19 @@ impl Sampler {
         let gpu = self
             .gpus
             .iter()
-            .filter_map(|p| read(p).trim().parse::<u32>().ok())
+            .filter_map(|p| read(p.join("gpu_busy_percent")).trim().parse::<u32>().ok())
             .filter(|n| *n <= 100)
             .max();
+        let vram = self
+            .gpus
+            .iter()
+            .filter_map(|device| {
+                Vram::parse(
+                    &read(device.join("mem_info_vram_used")),
+                    &read(device.join("mem_info_vram_total")),
+                )
+            })
+            .max_by(|a, b| a.percent().total_cmp(&b.percent()));
         let (mut rd, mut wr) = (0, 0);
         let mut disks = HashMap::new();
         for line in read("/proc/diskstats").lines() {
@@ -235,6 +264,7 @@ impl Sampler {
             ram,
             used,
             gpu,
+            vram,
             read: rd as f64 / 2048. / secs,
             write: wr as f64 / 2048. / secs,
             mempsi: pressure("memory"),
@@ -246,6 +276,14 @@ impl Sampler {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn vram_counters() {
+        assert_eq!(Vram::parse("1\n", "8\n").unwrap().percent(), 12.5);
+        assert_eq!(Vram::parse("0", "8").unwrap().percent(), 0.);
+        for (used, total) in [("", "8"), ("1", ""), ("0", "0"), ("9", "8")] {
+            assert!(Vram::parse(used, total).is_none());
+        }
+    }
     #[test]
     fn counters() {
         assert_eq!(cpu("cpu  1 2 3 100 10 4 5 6 22 14"), Some((131, 21)));

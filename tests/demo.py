@@ -57,6 +57,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 + busy * 50
                 + math.exp(-(((i - 44) / 9) ** 2)) * 76,
             )
+            vram = 32 + gpu * 0.4 + busy * 28
             ram = 37 + math.sin(i / 22) * 7 + busy * 50 + rand.random() * 2
             io = (
                 rand.random() * 6
@@ -64,7 +65,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 + math.exp(-(((i - 47) / 7) ** 2)) * 22
             )
             db.execute(
-                "insert into metrics values(?,?,?,?,?,?,?,?,?,?)",
+                "insert into metrics values(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     t,
                     cpu,
@@ -76,6 +77,9 @@ with tempfile.TemporaryDirectory() as tmp:
                     busy * 9,
                     busy * 56,
                     0,
+                    vram,
+                    round(vram / 100 * 2**33),
+                    2**33,
                 ),
             )
             procs = [

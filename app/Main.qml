@@ -20,6 +20,18 @@ ApplicationWindow {
     palette.base: "#151e2a"
     font.pixelSize: 14
     property bool overlay: false
+    property bool exiting: false
+    function exitApp() {
+        exiting = true;
+        Qt.quit();
+    }
+    onClosing: event => {
+        if (!exiting && !overlay && backend.closeToTray() && backend.trayAvailable()) {
+            event.accepted = false;
+            replaying = false;
+            hide();
+        }
+    }
     property string section: "timeline"
     property int selected: 0
     property int span: 600
@@ -152,6 +164,11 @@ ApplicationWindow {
         onActivated: win.seek((win.selected || win.info.last) + 4)
     }
 
+    component ExitButton: ActionButton {
+        text: "Exit"
+        symbol: "application-exit"
+        onClicked: win.exitApp()
+    }
     component LabelText: Text {
         color: win.ink
         font.pixelSize: 14
@@ -233,6 +250,11 @@ ApplicationWindow {
                 }
                 Item {
                     Layout.fillHeight: true
+                }
+                ExitButton {
+                    objectName: "exitButton"
+                    Layout.fillWidth: true
+                    alignLeft: true
                 }
                 Rectangle {
                     Layout.fillWidth: true
@@ -787,8 +809,20 @@ ApplicationWindow {
         id: settingsPage
         ColumnLayout {
             spacing: 16
-            Heading {
-                text: "Local recording"
+            RowLayout {
+                Layout.fillWidth: true
+                Heading {
+                    text: "Local recording"
+                }
+                Spacer {}
+                CheckBox {
+                    objectName: "closeToTrayCheck"
+                    text: "Close to system tray"
+                    checked: backend ? backend.closeToTray() : false
+                    onToggled: backend.setCloseToTray(checked)
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Keep Aftertrace in the tray when you close the window. Choose Exit to quit."
+                }
             }
             Panel {
                 Layout.fillWidth: true
@@ -814,7 +848,7 @@ ApplicationWindow {
                     }
                     Note {
                         Layout.fillWidth: true
-                        text: backend.setting("directory")
+                        text: backend ? backend.setting("directory") : ""
                         wrapMode: Text.WrapAnywhere
                     }
                     Note {

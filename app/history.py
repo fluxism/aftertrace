@@ -28,7 +28,7 @@ def connect():
     db = sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=1)
     db.row_factory = sqlite3.Row
     try:
-        if db.execute("PRAGMA user_version").fetchone()[0] != 1:
+        if db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2):
             raise ValueError("Unknown recording format. Check the recorder version.")
         yield db
     finally:
@@ -69,12 +69,14 @@ def processes(db, t):
 
 def timeline(db, end, seconds):
     step = max(1, seconds // 750)
+    # Older recordings have no VRAM counters until the recorder upgrades them.
+    vram = "max(vram)" if db.execute("PRAGMA user_version").fetchone()[0] >= 2 else "NULL"
     # Preserve spikes even when a pixel spans multiple samples.
     return [
         dict(r)
         for r in db.execute(
-            """
-      SELECT max(t) t,max(cpu) cpu,max(gpu) gpu,max(ram) ram,max(rd+wr) io,
+            f"""
+      SELECT max(t) t,max(cpu) cpu,max(gpu) gpu,{vram} vram,max(ram) ram,max(rd+wr) io,
              max(mempsi) mempsi,max(iopsi) iopsi
         FROM metrics WHERE t BETWEEN ? AND ? GROUP BY t/? ORDER BY t""",
             (end - seconds, end, step),
@@ -251,6 +253,10 @@ def evidence(db, t):
     def percent(v):
         return "unavailable" if v is None else f"{v:.1f}%"
 
+    vram = percent(row.get("vram"))
+    if row.get("vram_total"):
+        vram += f" ({row['vram_used'] / 2**20:.0f} / {row['vram_total'] / 2**20:.0f} MiB)"
+
     around = db.execute(
         """SELECT max(cpu),max(rd+wr),max(mempsi),max(iopsi),max(lag),count(*)
         FROM metrics WHERE t BETWEEN ? AND ?""",
@@ -267,6 +273,7 @@ def evidence(db, t):
         [
             datetime.fromtimestamp(t).strftime("%d %b %Y  ·  %H:%M:%S"),
             f"CPU {percent(row['cpu'])}   GPU {percent(row['gpu'])}   RAM {percent(row['ram'])}",
+            f"GPU VRAM   {vram}",
             *(
                 [f"KWin presentation delay   {row['frame']} ms"]
                 if row.get("frame") is not None
